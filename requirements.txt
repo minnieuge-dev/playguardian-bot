@@ -1,0 +1,6 @@
+google-generativeai
+Pillow
+pyautogui
+python-dotenv
+requests
+python-xlib
