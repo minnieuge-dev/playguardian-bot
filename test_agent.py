@@ -1,6 +1,7 @@
 import logging
 import sys
 import os
+import time
 from dotenv import load_dotenv
 from config import USER_PROMPT, LOG_DIR
 from screenshot_service import capture_screen
@@ -30,6 +31,8 @@ def test_single_run():
         return
 
     logger.info("🚀 Iniciando prueba única...")
+    logger.info("⏳ Tienes 5 segundos para minimizar tus ventanas...")
+    time.sleep(5)
     
     try:
         logger.info("📸 Capturando pantalla...")

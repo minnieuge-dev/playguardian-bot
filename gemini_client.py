@@ -16,6 +16,7 @@ def analyze_screenshot(image_path, user_prompt):
     Sends the screenshot to Gemini for analysis.
     """
     try:
+        logger.info(f"Using model: {MODEL_NAME}")
         model = genai.GenerativeModel(
             model_name=MODEL_NAME,
             system_instruction=SYSTEM_INSTRUCTION

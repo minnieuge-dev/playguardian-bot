@@ -1,0 +1,109 @@
+A
+eo
+se)
+a
+>
+
+© O08 = A: E]
+
+x
+
+File Edit Selection View Go Run Terminal Help playguardai - Antigravity
+
+Explorer
+
+y playguardai
+> © _pycache_
+> © logs
+> © screenshots
+> O venv
+
+$ env
+
+© -envexample
+9 sitignore
+% config.py
+
+ecztczE
+
+e
+e
+e
+8
+e
+
+mu README.md
+
+requirements.txt M
+screenshot_service.py
+
+® telegram_service.py M
+dh test_agent.py m
+
+e
+e
+
+> Outline
+> Timeline
+master O QoA0 MPlocalhost E inventario sistemas
+
+Om aPAOD
+
+Open Agent Manager 03 (|G @ gh Urdatenmiable _ oO x
+
+ientpyM screenshot servicepy  @ .gitignore X ocr
+
+2pyM 2 gemini Building Parental Security Agent +9-x
+9 gitignore ,
+1  % Python F |
+2 pycache_/ © Luego puedes probar buscando una sola palabra "prohibida" (como "casino”) y verás cómo solo detecta esa categoria.
+3 *.pylcod] ~ ¿Quieres que ajustemos la sensibilidad o que agreguemos alguna validación extra para el MVP?
+4 *$py.class
+5 venv/
+6 .venv/ pero necesito que me diga especificamente que palabra encontr'o tambien S
+7 env/
+8
+9 # Environment variables > Timbers
+10  .env
+u MVP OCR Approach
+12 # Project specific The OCR system is successfully detecting words. lam now updating the Telegram service and the analysis output
+13 screenshots/ to explicitly list the detected keywords in the main message fields for easier parent notification.
+14 logs/
+15 agent.1og Files Edited
+16  test.log @ telegram_service.py @ ocr_client.py
+Y
+18 os Progress Updates Expandall <
+
+19 .DS Store
+
+26 Thumbs.db 1. Improving reporting to include specific detected words in alerts and JSON reason
+
+¡Entendido! He actualizado tanto el JSON como el mensaje de Telegram para que incluyan específicamente qué
+palabras encontró el sistema.
+Ahora, el campo "motivo" dirá exactamente qué palabras se detectaron, y el reporte que llega al padre también
+
+< Alter ocr_client.py | View2 edited files | telegram_service.py Alt+L > E de OOS
+Puedes volver a probar con:
+Problems — Output — DebugConsole Terminal Ports (9 oxthonss ++ @ MB -- | Bx bash gen
+(venv) becafbeca-Victus-by-HP-Gaming-Laptop-15-fb0xxx:-/Documentos/Git/playguardai$ python3 te * AO taa
+st agent.py
+“porn Verás que ahora el resumen es mucho más claro para que el padre sepa exactamente por qué saltó la alerta. ¿Te
+"tonto", gustaría que añadamos algo más para el reporte?
+"death",
+mani", @ telegram_service.py Sa
+"contraseña",
+"casino",
+I e ocr_client.py Open
+“bullying”, .
+"teléfono", eae
+"adulto" (+1 1 ocr clientpy ocr_clentoy
+7 “kito "+ 4 telegram servicepy telegram service
+“alerta”: true 2 Files With Changes
++
+2026-04-11 19:26:27,192 - INFO - ga Enviando resultado a Telegram. Askanvthing (Ctr#+L), @ to mention, For workflows
+(venv) beca@beca-Victus-by-HP-Gaming-Laptop-15-fb0xxx:~/Documentos/Git/playguardai$ python3 te
+st agent.py + A Planning Gemini3 Flash mes
+
+Ln t,Col1 Spaces: UTES LF () ignore Antigravity-Settings (3
+
+@ OGD 44 > ex El Sabado,11 de abril, 19:29:14

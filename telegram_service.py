@@ -17,13 +17,15 @@ def send_telegram_alert(analysis_result):
     riesgo = analysis_result.get("riesgo", "N/A")
     actividad = analysis_result.get("actividad", "N/A")
     motivo = analysis_result.get("motivo", "N/A")
+    palabras = ", ".join(analysis_result.get("palabras_detectadas", []))
     alerta = "🚨 ALERTA 🚨" if analysis_result.get("alerta") else "✅ Normal"
     
     message = (
         f"{alerta}\n\n"
         f"<b>Riesgo:</b> {riesgo}\n"
         f"<b>Actividad:</b> {actividad}\n"
-        f"<b>Motivo:</b> {motivo}"
+        f"<b>Motivo:</b> {motivo}\n"
+        f"<b>Palabras:</b> {palabras}"
     )
     
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"

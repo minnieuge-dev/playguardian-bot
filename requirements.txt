@@ -4,3 +4,4 @@ pyautogui
 python-dotenv
 requests
 python-xlib
+pytesseract
