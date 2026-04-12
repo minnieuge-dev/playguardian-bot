@@ -1,4 +1,4 @@
-# PlayGuardAI - Agente de Seguridad Parental (Pro) 🛡️
+# PlayGuardIAn - Agente de Seguridad Parental (Pro) 🛡️
 
 Sistema de monitoreo de seguridad para menores que utiliza **Inteligencia Artificial Multimodal** para analizar el contexto digital, cruzando capturas de pantalla con auditoría de procesos del sistema en tiempo real. Ahora con **Bot de Telegram Interactivo** para control remoto total.
 
