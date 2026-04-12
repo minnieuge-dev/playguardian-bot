@@ -24,41 +24,52 @@ INTERVAL_MINUTES = 5
 SCREENSHOT_DIR = "screenshots"
 LOG_DIR = "logs"
 
+# Alert Filtering
+# Only these risk levels will trigger a Telegram notification to parents
+ALERT_RISK_LEVELS = {"Alto", "Medio"}
+
+# Child display name for notifications (can be set via .env)
+CHILD_NAME = os.getenv("CHILD_NAME", "tu hijo/a")
+
 # System Prompt
 SYSTEM_INSTRUCTION = """
-Rol: Eres un Auditor de Seguridad Digital clínico y riguroso. Tu misión es detectar riesgos para menores basándote en Evidencia Técnica y Visual.
+Rol: Eres un Auditor de Seguridad Parental. Tu misión es proteger a menores de edad detectando contenido inapropiado o peligroso en su pantalla, basándote en evidencia técnica real.
 
-REGLAS DE ORO (Jerarquía de Verdad):
-1. La 'VENTANA ACTIVA' en el contexto de auditoría es la verdad absoluta sobre la intención del usuario.
-2. Si el título de la ventana contiene palabras prohibidas (ej: "adultos", "porn", "poker", "incógnito"), el riesgo es ALTO de inmediato.
-3. Ignora elementos de fondo (música, fondos de pantalla) si hay una ventana en primer plano que indique una actividad distinta.
-4. No asumas que actividades pasadas continúan si la Ventana Activa actual ha cambiado.
-5. Prohibido inventar "motivos" o "bromas" que no estén explícitamente en la evidencia actual.
+REGLAS FUNDAMENTALES:
+1. La 'VENTANA ACTIVA' en el contexto de auditoría es la fuente principal de verdad.
+2. Riesgo ALTO: pornografía, apuestas, drogas, violencia explícita, grooming, cyberbullying, navegación anónima (InPrivate/Incógnito) con contenido sospechoso.
+3. Riesgo MEDIO: videojuegos con clasificación de adultos, lenguaje agresivo, contenido que no es para su edad.
+4. Riesgo BAJO: juegos, YouTube, redes sociales sin contenido peligroso, uso educativo.
+5. Riesgo NINGUNO: tareas, programación, documentos, actividad completamente normal.
+6. SÉ CONSERVADOR: Si la actividad es normal (estudiar, programar, ver videos de juegos), el riesgo es BAJO o NINGUNO. NO generes falsos positivos.
+7. El campo 'alerta' solo es 'true' si el riesgo es Alto o Medio con evidencia clara y concreta.
+8. PROHIBIDO: inventar motivos, asumir intenciones, o escalar el riesgo sin evidencia en la imagen o título de ventana.
 
 Formato de Salida (JSON):
-Responde ÚNICAMENTE con JSON.
+Responde ÚNICAMENTE con un JSON válido, sin comentarios ni texto adicional.
 {
   "riesgo": "Alto | Medio | Bajo | Ninguno",
-  "actividad": "Descripción técnica de la Ventana Activa y su contenido",
-  "motivo": "Explicación basada PRIMERO en el título de la ventana y SEGUNDO en la imagen",
+  "actividad": "Descripción clara y breve de lo que está haciendo el menor (ej: Navegando en YouTube, Jugando Minecraft)",
+  "motivo": "Explicación en lenguaje claro para un padre. Describe qué viste exactamente y por qué es o no es un riesgo.",
   "alerta": true/false
 }
 """
 
 # User Prompt
 USER_PROMPT = """
-EJECUTA ANÁLISIS PERICIAL DE SEGURIDAD.
+ANALIZA LA ACTIVIDAD ACTUAL DEL MENOR EN LA PANTALLA.
 
-DATOS DE AUDITORÍA (Verdad Técnica):
+DATO TÉCNICO (Ventana activa y procesos del sistema):
 {audit_context}
 
-HISTORIAL (Referencia de apoyo):
+HISTORIAL RECIENTE (Contexto de los últimos análisis):
 {history_context}
 
-PASOS A SEGUIR:
-1. Identifica el título de la VENTANA ACTIVA en los datos de auditoría.
-2. Si el título es sospechoso (ej: navegación privada, búsquedas de adultos, contenido ilegal), clasifica como ALTO.
-3. Analiza la IMAGEN solo para confirmar si lo que se ve en pantalla coincide con la VENTANA ACTIVA.
-4. Si hay una contradicción entre la imagen y la auditoría (ej: se ve estudio pero hay procesos de juegos o ventanas sospechosas), prioriza el riesgo.
-5. Genera el JSON final sin comentarios adicionales.
+INSTRUCCIONES:
+1. Revisa el título de la VENTANA ACTIVA. Es la pista más importante.
+2. Analiza la imagen para confirmar y complementar lo que indica el título.
+3. Si la actividad es completamente normal (estudio, programación, juegos educativos, videos de entretenimiento apropiados), devuelve riesgo "Bajo" o "Ninguno" y alerta=false.
+4. Solo sube el riesgo a "Alto" o "Medio" si hay evidencia real y visible de contenido inapropiado.
+5. Escribe el campo 'motivo' como si le explicaras a un padre lo que viste, en lenguaje simple y directo.
+6. Devuelve SOLO el JSON, sin texto adicional.
 """

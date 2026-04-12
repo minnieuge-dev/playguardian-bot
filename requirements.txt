@@ -9,3 +9,4 @@ ollama
 psutil
 pywin32
 python-telegram-bot
+winotify

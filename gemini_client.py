@@ -12,6 +12,22 @@ logger = logging.getLogger(__name__)
 # Initialize Client
 client = genai.Client(api_key=GEMINI_API_KEY)
 
+ACTIVITY_INTERPRETER_PROMPT = """
+Eres un asistente de control parental. Se te proporciona la lista de ventanas y procesos activos en la computadora de un menor de edad.
+
+Tu única tarea es redactar un párrafo claro, amigable y en español para el PADRE, explicando:
+1. Qué está haciendo el menor en este momento (app principal y secundarias).
+2. El propósito de cada aplicación relevante (ej: GitHub Desktop = gestión de código fuente).
+3. Si la combinación de apps tiene algo inusual o destacable, mencínalo.
+4. Clasifica la actividad en una categoría: Estudio/Programación, Entretenimiento, Comunicación, u Otro.
+
+IMPORTANTE:
+- No inventes información que no esté en los datos.
+- El texto debe ser warm, directo y fácil de entender para un padre no técnico.
+- Máximo 3 oraciones.
+- No uses markdown, solo texto plano.
+"""
+
 def analyze_screenshot(image_path, user_prompt):
     """
     Sends the screenshot to Gemini for analysis using the new SDK.
@@ -45,3 +61,26 @@ def analyze_screenshot(image_path, user_prompt):
             "motivo": str(e),
             "alerta": True
         }
+
+
+def interpret_activity(audit_context: str) -> str:
+    """
+    Text-only Gemini call: interprets the list of open windows/processes
+    and returns a human-readable paragraph for the parent.
+    """
+    try:
+        logger.info("Interpreting activity with Gemini (text-only)")
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            config=types.GenerateContentConfig(
+                system_instruction=ACTIVITY_INTERPRETER_PROMPT,
+                temperature=0.3,
+            ),
+            contents=[
+                f"DATOS DEL SISTEMA:\n{audit_context}"
+            ]
+        )
+        return response.text.strip()
+    except Exception as e:
+        logger.error(f"Error interpreting activity with Gemini: {e}")
+        return "No se pudo obtener una interpretación de la actividad en este momento."

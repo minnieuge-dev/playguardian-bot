@@ -56,3 +56,27 @@ def analyze_screenshot(image_path, user_prompt):
             "motivo": str(e),
             "alerta": True
         }
+
+
+def interpret_activity(audit_context: str) -> str:
+    """
+    Text-only Ollama call: interprets the list of open windows/processes
+    and returns a human-readable paragraph for the parent.
+    """
+    try:
+        logger.info(f"Interpreting activity with local model: {OLLAMA_MODEL}")
+        prompt = (
+            "Eres un asistente de control parental. Se te da la lista de ventanas y procesos "
+            "activos en la computadora de un menor. Redacta un párrafo claro en español para el padre "
+            "explicando qué está haciendo el menor, el propósito de las apps y si hay algo destacable. "
+            "Máximo 3 oraciones. Sin markdown.\n\nDATOS DEL SISTEMA:\n" + audit_context
+        )
+        response = ollama.chat(
+            model=OLLAMA_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            options={"temperature": 0.3}
+        )
+        return response["message"]["content"].strip()
+    except Exception as e:
+        logger.error(f"Error interpreting activity with Ollama: {e}")
+        return "No se pudo obtener una interpretación de la actividad en este momento."

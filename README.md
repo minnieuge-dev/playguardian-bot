@@ -1,64 +1,80 @@
-# PlayGuardAI - Agente de Seguridad Parental (Pro)
+# PlayGuardAI - Agente de Seguridad Parental (Pro) 🛡️
 
-Sistema de monitoreo de seguridad para menores que utiliza **Inteligencia Artificial Multimodal** para analizar el contexto digital, cruzando capturas de pantalla con auditoría de procesos del sistema en tiempo real.
+Sistema de monitoreo de seguridad para menores que utiliza **Inteligencia Artificial Multimodal** para analizar el contexto digital, cruzando capturas de pantalla con auditoría de procesos del sistema en tiempo real. Ahora con **Bot de Telegram Interactivo** para control remoto total.
 
 ## 🚀 Características Principales
 
-- **Análisis Híbrido (Visión + Auditoría)**: El sistema detecta no solo lo que se ve en pantalla, sino también la ventana activa y los procesos en ejecución (ej: detecta una búsqueda de "casinos" incluso si la ventana está minimizada).
-- **Dualidad de IA (Cloud & Local)**:
-  - **Cloud**: Integración con **Gemini 2.5 Flash** (SDK `google-genai`) para máxima potencia.
-  - **Local (Privacidad Total)**: Soporte para **Llama 3.2 Vision** (11B) vía **Ollama**, aprovechando la aceleración por GPU (optimizado para RTX 3060 12GB).
-- **Memoria de Sesión**: Almacena un historial descriptivo de los últimos 30 minutos de actividad para detectar patrones complejos como sarcasmo, ironía o ciberbullying.
-- **Almacenamiento Estructurado**: Las capturas se organizan automáticamente en carpetas por fecha (`screenshots/YYYY-MM-DD/`) con una política de retención de 7 días.
-- **Alertas en Tiempo Real**: Notificaciones inteligentes vía Telegram con nivel de riesgo, actividad detectada y motivo técnico.
+-   **Análisis Híbrido (Visión + Auditoría)**: Detecta la ventana activa y los procesos en ejecución, cruzándolos con el análisis visual de la IA.
+-   **Dualidad de IA (Cloud & Local)**:
+    -   **Cloud**: Integración con **Gemini 2.0 Flash** vía Google GenAI SDK.
+    -   **Local**: Soporte para **Llama 3.2 Vision** vía **Ollama** (Optimizado para GPUs RTX).
+-   **Bot de Telegram Interactivo**: Monitoreo bi-direccional. El bot no solo envía alertas, sino que responde a comandos remotos.
+-   **Arquitectura Asíncrona**: El sistema de monitoreo y el bot de Telegram funcionan en paralelo sin bloquearse.
+-   **Memoria de Sesión**: Historial descriptivo compartido para detectar patrones complejos.
 
-## 🛠️ Requisitos del Sistema
+---
 
-### General
-- Python 3.10+
-- Tesseract OCR (para fallback offline)
+## 🛠️ Instalación y Configuración (E2E)
 
-### Para Modo Local (Recomendado)
-- **Ollama** instalado y corriendo.
-- Modelo descargado: `ollama pull llama3.2-vision`.
-- GPU con 8GB+ de VRAM (Probado en RTX 3060 12GB).
+### 1. Requisitos Previos
+- **Python 3.10+** instalado.
+- **Tesseract OCR** (opcional, para fallback offline).
+- **Ollama** (si deseas ejecutar IA localmente).
 
-## 📦 Instalación y Configuración
+### 2. Clonar e Instalar Dependencias
+```bash
+git clone https://github.com/tu-usuario/playguarddai.git
+cd playguarddai
+pip install -r requirements.txt
+```
 
-1. **Clonar el proyecto** y entrar a la carpeta.
-2. **Instalar dependencias**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. **Configurar Credenciales**:
-   Crea un archivo `.env` basado en `.env.example`:
-   ```env
-   GEMINI_API_KEY=tu_clave_gemini
-   TELEGRAM_BOT_TOKEN=token_de_tu_bot
-   TELEGRAM_CHAT_ID=tu_id_de_chat
-   AI_PROVIDER=ollama  # O "gemini"
-   ```
+### 3. Configurar Telegram (Esencial)
+Para recibir las alertas y controlar el bot remotamente:
+1.  **Crea el Bot**: Busca a `@BotFather` en Telegram, envía `/newbot` y obtén tu **API Token**.
+2.  **Obtén tu Chat ID**: Busca a `@userinfobot` en Telegram, dale a "Iniciar" y copia tu **ID numérico**.
+
+### 4. Configurar Variables de Entorno
+Crea un archivo `.env` en la raíz del proyecto:
+```env
+# Proveedor de IA: "gemini" o "ollama"
+AI_PROVIDER=gemini
+
+# Credenciales de IA
+GEMINI_API_KEY=tu_clave_aqui
+
+# Configuración de Telegram
+TELEGRAM_BOT_TOKEN=tu_token_aqui
+TELEGRAM_CHAT_ID=tu_id_aqui
+```
+
+---
 
 ## 🎮 Uso del Sistema
 
-### Modo de Prueba (Recomendado para verificar IA)
-```bash
-python test_agent.py
-```
-*Captura una sola imagen, realiza el análisis de auditoría y muestra el JSON resultante en consola.*
-
-### Ejecución del Agente (Segundo Plano)
+### Ejecución del Agente
+Para iniciar el monitoreo continuo y el bot de Telegram:
 ```bash
 python main.py
 ```
-*Inicia el ciclo de monitoreo continuo según el intervalo definido en `config.py`.*
+
+### Comandos de Telegram 🤖
+Una vez que el agente esté corriendo, puedes enviar estos comandos a tu bot:
+
+| Comando | Acción |
+| :--- | :--- |
+| `/start` | Verifica el estado del bot y muestra la ayuda. |
+| `/obtener_captura` | Toma una captura de pantalla actual y la envía. |
+| `/obtener_ultimas_capturas` | Envía las últimas 5 capturas del historial de hoy. |
+| `/programas_abiertos` | Reporta la ventana activa y lista procesos visibles. |
+
+---
 
 ## 🏗️ Arquitectura de Seguridad
 
 El agente sigue una **"Jerarquía de Verdad"**:
-1. **Verdad Técnica**: Se obtiene el título de la Ventana Activa y se analiza por palabras clave (ej: "incógnito", "adultos").
-2. **Verdad Visual**: La IA analiza la imagen para confirmar la actividad o detectar riesgos visuales (armas, gore, apuestas).
-3. **Contexto Temporal**: Se revisan los antecedentes recientes para detectar cambios bruscos de comportamiento.
+1.  **Verdad Técnica**: Analiza el título de la Ventana Activa (ej: si detecta "incógnito" o "casino", el riesgo sube de inmediato).
+2.  **Verdad Visual**: La IA analiza la imagen para confirmar el contenido (armas, gore, apuestas, etc.).
+3.  **Procesamiento Asíncrono**: Utiliza `asyncio` para mantener el bot de Telegram receptivo mientras la IA procesa las imágenes en hilos secundarios.
 
 ---
-**Desarrollado como sistema de protección activa para entornos digitales seguros.**
+**Desarrollado para la protección activa en entornos digitales seguros.**
