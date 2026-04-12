@@ -61,3 +61,17 @@ def cleanup_old_screenshots(days_to_keep=7):
                     pass
     except Exception as e:
         logger.error(f"Error during screenshot cleanup: {e}")
+
+def get_recent_screenshots(limit=5):
+    """
+    Returns a list of paths for the most recent screenshots taken today.
+    """
+    today_dir = get_today_dir()
+    if not os.path.exists(today_dir):
+        return []
+    
+    files = [os.path.join(today_dir, f) for f in os.listdir(today_dir) if f.endswith('.png')]
+    # Sort by creation time (descending)
+    files.sort(key=os.path.getctime, reverse=True)
+    
+    return files[:limit]
