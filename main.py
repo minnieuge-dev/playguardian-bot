@@ -2,6 +2,8 @@ import asyncio
 import logging
 import sys
 import os
+import signal
+import subprocess
 from config import USER_PROMPT, LOG_DIR, ALERT_RISK_LEVELS
 from app_state import state
 from screenshot_service import capture_screen, cleanup_old_screenshots
@@ -112,8 +114,58 @@ async def game_blocker_loop():
         await asyncio.sleep(10)
 
 
+def send_panic_alert():
+    """
+    Synchronous emergency alert for when the process is terminating.
+    Used during signal handling.
+    """
+    bot = TelegramBotManager()
+    if bot.app:
+        # We run this synchronously since the loop might be closing
+        alert_msg = "⚠️ <b>ALERTA DE SEGURIDAD:</b> El sistema PlayGuardAI en este equipo ha sido <u>cerrado manualmente</u> o el equipo se está apagando."
+        try:
+            # We use a trick to send without needing the full async loop if possible, 
+            # or just log it if we are already out.
+            asyncio.run(bot.send_notification(alert_msg))
+        except:
+            logger.error("Could not send panic alert to Telegram (System closing).")
+
+def handle_exit_signal(sig, frame):
+    logger.warning(f"Termination signal received ({sig}). Sending panic alert...")
+    send_panic_alert()
+    sys.exit(0)
+
+def ensure_vigilante():
+    """Starts the vigilante.py companion if it's not running."""
+    import psutil
+    is_running = False
+    for proc in psutil.process_iter(['cmdline']):
+        try:
+            cmdline = proc.info.get('cmdline')
+            if cmdline and any("vigilante.py" in arg for arg in cmdline):
+                is_running = True
+                break
+        except:
+            continue
+    
+    if not is_running:
+        logger.info("Vigilante companion not found. Launching secondary protection...")
+        try:
+            # Launch without window
+            subprocess.Popen([sys.executable.replace("python.exe", "pythonw.exe"), "vigilante.py"], 
+                             creationflags=0x08000000) # CREATE_NO_WINDOW
+        except Exception as e:
+            logger.error(f"Failed to launch vigilante: {e}")
+
 async def main():
     logger.info("PlayGuardAI — Parental Security Agent starting...")
+
+    # Register exit signals
+    signal.signal(signal.SIGINT, handle_exit_signal)
+    signal.signal(signal.SIGTERM, handle_exit_signal)
+
+    # Ensure watchdog is alive
+    ensure_vigilante()
 
     # Initialize and start Telegram bot
     bot_manager = TelegramBotManager()

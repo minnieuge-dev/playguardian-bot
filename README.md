@@ -69,12 +69,28 @@ Una vez que el agente esté corriendo, puedes enviar estos comandos a tu bot:
 
 ---
 
-## 🏗️ Arquitectura de Seguridad
-
-El agente sigue una **"Jerarquía de Verdad"**:
-1.  **Verdad Técnica**: Analiza el título de la Ventana Activa (ej: si detecta "incógnito" o "casino", el riesgo sube de inmediato).
-2.  **Verdad Visual**: La IA analiza la imagen para confirmar el contenido (armas, gore, apuestas, etc.).
 3.  **Procesamiento Asíncrono**: Utiliza `asyncio` para mantener el bot de Telegram receptivo mientras la IA procesa las imágenes en hilos secundarios.
+
+---
+
+## 🛡️ Seguridad y Resistencia (Modo Vigilancia)
+
+Para evitar que el sistema sea desactivado por el menor, PlayGuardAI incluye un sistema de alta persistencia:
+
+1.  **Ejecución Invisible**: El sistema no abre ventanas de comando. Corre en segundo plano absoluto.
+2.  **Watchdog Dual**: Un proceso "Vigilante" monitorea al Agente principal. Si uno es cerrado, el otro lo reinicia inmediatamente.
+3.  **Auto-Inicio**: El sistema se configura en el Registro de Windows para arrancar solo al iniciar sesión.
+4.  **Alerta de Pánico**: Si el sistema es forzado a cerrarse, el padre recibe una alerta inmediata en Telegram.
+
+### Cómo activar la Alta Seguridad:
+1. Asegúrate de que el bot ya funciona normalmente con `python main.py`.
+2. Ejecuta el configurador de resistencia:
+   ```bash
+   python configurar_resistencia.py
+   ```
+3. Reinicia la sesión o ejecuta: `wscript.exe launch_invisible.vbs`.
+
+---
 
 ---
 **Desarrollado para la protección activa en entornos digitales seguros.**
