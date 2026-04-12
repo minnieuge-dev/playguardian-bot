@@ -6,7 +6,7 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 HISTORY_FILE = "logs/analysis_history.json"
-MAX_ENTRIES = 10
+MAX_ENTRIES = 1000  # ~3 days of data at 5-min intervals
 
 def save_to_history(analysis_result):
     """

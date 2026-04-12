@@ -1,6 +1,8 @@
 import psutil
 import win32gui
 import win32process
+import win32api
+import win32con
 import logging
 
 logger = logging.getLogger(__name__)
@@ -211,3 +213,23 @@ def get_audit_context():
     )
     return context
 
+
+def close_active_window() -> str:
+    """
+    Sends WM_CLOSE to the currently active (foreground) window.
+    Returns the window title that was closed, or raises an Exception on failure.
+    """
+    hwnd = win32gui.GetForegroundWindow()
+    title = win32gui.GetWindowText(hwnd)
+    if not title:
+        raise ValueError("No hay una ventana activa con título identificable.")
+    win32api.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+    return title
+
+
+def close_window_by_title(target_title: str) -> bool:
+    hwnd = win32gui.FindWindow(None, target_title)
+    if hwnd:
+        win32api.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+        return True
+    return False

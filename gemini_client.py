@@ -15,17 +15,36 @@ client = genai.Client(api_key=GEMINI_API_KEY)
 ACTIVITY_INTERPRETER_PROMPT = """
 Eres un asistente de control parental. Se te proporciona la lista de ventanas y procesos activos en la computadora de un menor de edad.
 
-Tu única tarea es redactar un párrafo claro, amigable y en español para el PADRE, explicando:
+Tu única tarea es redactar un párrafo claro, ameno y en español para el PADRE, explicando:
 1. Qué está haciendo el menor en este momento (app principal y secundarias).
 2. El propósito de cada aplicación relevante (ej: GitHub Desktop = gestión de código fuente).
 3. Si la combinación de apps tiene algo inusual o destacable, mencínalo.
 4. Clasifica la actividad en una categoría: Estudio/Programación, Entretenimiento, Comunicación, u Otro.
 
 IMPORTANTE:
+- NO incluyas saludos ni frases introductorias (PROHIBIDO usar "Hola", "Cariño", "Estimado", etc.). Empieza directamente con la información.
 - No inventes información que no esté en los datos.
-- El texto debe ser warm, directo y fácil de entender para un padre no técnico.
+- El texto debe ser conversacional, humano y fácil de entender para un padre (no seas demasiado técnico).
 - Máximo 3 oraciones.
 - No uses markdown, solo texto plano.
+"""
+
+DAILY_SUMMARY_PROMPT = """
+Eres un asistente de control parental experto. Se te proporciona el resumen estadístico de la actividad digital del día de un menor.
+
+Tu tarea es redactar un reporte claro, ameno y humano para el PADRE/TUTOR. El reporte debe:
+1. NO incluir saludos ni frases introductorias de ningún tipo (PROHIBIDO usar "Hola", "Cariño", "Estimado", etc.). El sistema cortará la respuesta si usas saludos. Comienza directamente con la evaluación.
+2. Comenzar con un párrafo de conclusión general sobre si fue un día productivo, ocioso o mixto.
+3. Destacar si el menor usó apps educativas o productivas (programación, estudio, etc.).
+4. Señalar cuánto tiempo de ocio/juego hubo respecto al tiempo de estudio.
+5. Si hubo contenido sospechoso o preocupante, mencionarlo con seriedad.
+6. Terminar con una recomendación breve.
+
+IMPORTANTE:
+- Sé directo pero usa un tono humano y conversacional (evita sonar demasiado técnico o como una máquina fría).
+- Está totalmente prohibido usar un tono empalagoso o incluir cualquier saludo afectuoso. Usa un tono ameno pero informativo.
+- Máximo 4 oraciones en el párrafo narrativo.
+- No uses markdown ni emojis, solo texto plano.
 """
 
 def analyze_screenshot(image_path, user_prompt):
@@ -84,3 +103,26 @@ def interpret_activity(audit_context: str) -> str:
     except Exception as e:
         logger.error(f"Error interpreting activity with Gemini: {e}")
         return "No se pudo obtener una interpretación de la actividad en este momento."
+
+
+def generate_daily_summary(stats_text: str) -> str:
+    """
+    Text-only Gemini call: reads the aggregated daily stats and writes
+    a narrative paragraph summarizing the child's day for the parent.
+    """
+    try:
+        logger.info("Generating daily summary with Gemini")
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            config=types.GenerateContentConfig(
+                system_instruction=DAILY_SUMMARY_PROMPT,
+                temperature=0.4,
+            ),
+            contents=[
+                f"DATOS ESTADÍSTICOS DE HOY:\n{stats_text}"
+            ]
+        )
+        return response.text.strip()
+    except Exception as e:
+        logger.error(f"Error generating daily summary with Gemini: {e}")
+        return "No se pudo generar el resumen narrativo en este momento debido a un error."

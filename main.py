@@ -2,7 +2,8 @@ import asyncio
 import logging
 import sys
 import os
-from config import INTERVAL_MINUTES, USER_PROMPT, LOG_DIR, ALERT_RISK_LEVELS
+from config import USER_PROMPT, LOG_DIR, ALERT_RISK_LEVELS
+from app_state import state
 from screenshot_service import capture_screen, cleanup_old_screenshots
 from ai_client_factory import get_ai_client_analyzer
 from telegram_service import send_alert_to_telegram, TelegramBotManager
@@ -78,8 +79,9 @@ async def monitoring_loop():
         except Exception as e:
             logger.error(f"Error in monitoring loop: {e}")
 
-        logger.info(f"Sleeping for {INTERVAL_MINUTES} minutes...")
-        await asyncio.sleep(INTERVAL_MINUTES * 60)
+        current_interval = state.get("interval_minutes", 5)
+        logger.info(f"Sleeping for {current_interval} minutes...")
+        await asyncio.sleep(current_interval * 60)
 
 
 async def main():

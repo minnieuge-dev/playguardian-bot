@@ -62,3 +62,18 @@ def notify_child_startup():
         daemon=True,
     )
     thread.start()
+
+
+def notify_child_custom(message: str):
+    """
+    Shows a custom message from the parent to the child.
+    """
+    thread = threading.Thread(
+        target=_show_toast,
+        args=(
+            "✉️ Mensaje de tus padres",
+            message,
+        ),
+        daemon=True,
+    )
+    thread.start()

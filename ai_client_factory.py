@@ -26,3 +26,15 @@ def get_ai_activity_interpreter():
         return ollama_client.interpret_activity
     else:
         return gemini_client.interpret_activity
+
+
+def get_ai_daily_summarizer():
+    """
+    Returns the appropriate daily summary generation function
+    based on the AI_PROVIDER setting.
+    """
+    if AI_PROVIDER.lower() == "ollama":
+        return ollama_client.generate_daily_summary
+    else:
+        return gemini_client.generate_daily_summary
+

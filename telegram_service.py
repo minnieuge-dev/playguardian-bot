@@ -4,15 +4,21 @@ import asyncio
 from datetime import datetime
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, filters
-from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ALERT_RISK_LEVELS
+from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ALERT_RISK_LEVELS, USER_PROMPT
 from screenshot_service import capture_screen, get_recent_screenshots
 from process_service import (
     get_active_window_title,
     get_visible_window_titles,
     classify_windows,
     get_audit_context,
+    close_active_window,
+    close_window_by_title,
 )
-from ai_client_factory import get_ai_activity_interpreter
+from ai_client_factory import get_ai_activity_interpreter, get_ai_client_analyzer, get_ai_daily_summarizer
+from memory_service import get_formatted_history
+from analytics_service import get_today_stats, format_stats_for_ai, format_stats_for_telegram
+from notification_service import notify_child_custom
+from app_state import state
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +50,12 @@ class TelegramBotManager:
 
         # Add Handlers
         self.app.add_handler(CommandHandler("start", self._start_command))
-        self.app.add_handler(CommandHandler("obtener_captura", self._capture_command))
-        self.app.add_handler(CommandHandler("obtener_ultimas_capturas", self._recent_captures_command))
+        self.app.add_handler(CommandHandler("analisis_rapido", self._quick_analysis_command))
         self.app.add_handler(CommandHandler("programas_abiertos", self._processes_command))
+        self.app.add_handler(CommandHandler("resumen", self._daily_summary_command))
+        self.app.add_handler(CommandHandler("cerrar_ventana", self._close_window_command))
+        self.app.add_handler(CommandHandler("aviso_al_hijo", self._notify_child_command))
+        self.app.add_handler(CommandHandler("config_intervalo", self._config_interval_command))
 
         return True
 
@@ -65,43 +74,64 @@ class TelegramBotManager:
             "―――――――――――――――――――――――――\n"
             "Hola! El agente está activo y monitoreando el equipo.\n"
             "Solo recibirás una alerta cuando se detecte algo que requiera tu atención.\n\n"
-            "📌 <b>Comandos disponibles:</b>\n"
-            "/programas_abiertos — Ver qué está haciendo ahora\n"
-            "/obtener_captura — Ver la pantalla en tiempo real\n"
-            "/obtener_ultimas_capturas — Últimas 5 capturas del día\n\n"
+            "📌 <b>Monitoreo y Reportes:</b>\n"
+            "/programas_abiertos — Ver qué está haciendo en vivo (con IA)\n"
+            "/analisis_rapido — Analizar pantalla actual sin enviar imagen\n"
+            "/resumen — Resumen estadístico y diagnóstico del día\n\n"
+            "🎮 <b>Control Remoto:</b>\n"
+            "/aviso_al_hijo [mensaje] — Enviar cartel a la pantalla\n"
+            "/cerrar_ventana — Cierra la app que está usando ahora\n"
+            "/config_intervalo [min] — Cambiar frecuencia de monitoreo\n\n"
             "<i>Desarrollado con ❤️ para la seguridad digital de tu familia.</i>",
             parse_mode="HTML",
         )
 
-    async def _capture_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _quick_analysis_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not self._security_check(update):
             return
-        await update.message.reply_text("📸 Capturando pantalla...")
+        
+        # Feedback inicial
+        status_msg = await update.message.reply_text("📸 Analizando pantalla con IA (la imagen no se enviará por privacidad)...")
+        
         try:
+            # 1. Capturar pantalla
             path = capture_screen()
-            with open(path, "rb") as photo:
-                await update.message.reply_photo(
-                    photo=photo,
-                    caption=f"📸 Captura en tiempo real — {datetime.now().strftime('%H:%M:%S')}",
-                )
+            
+            # 2. Preparar contexto para la IA
+            audit_context = get_audit_context()
+            history_context = get_formatted_history()
+            
+            formatted_prompt = USER_PROMPT.format(
+                audit_context=audit_context,
+                history_context=history_context
+            )
+            
+            # 3. Analizar con IA (Gemini/Ollama)
+            analyze_screenshot = get_ai_client_analyzer()
+            # Ejecutamos en hilo para no bloquear al bot
+            result = await asyncio.to_thread(analyze_screenshot, path, formatted_prompt)
+            
+            # 4. Formatear reporte
+            riesgo = result.get("riesgo", "Desconocido")
+            actividad = result.get("actividad", "N/A")
+            motivo = result.get("motivo", "N/A")
+            emoji = RISK_EMOJI.get(riesgo, "⚪")
+            
+            caption = (
+                f"🛡️ <b>Análisis de Seguridad — PlayGuardAI</b>\n"
+                f"――――――――――――――――――――――――\n\n"
+                f"{emoji} <b>Nivel de Riesgo: {riesgo.upper()}</b>\n\n"
+                f"📋 <b>Actividad Reconocida:</b>\n{actividad}\n\n"
+                f"🔍 <b>Análisis pericial:</b>\n<i>{motivo}</i>\n\n"
+                f"🔒 <i>Privacidad: La imagen fue analizada y almacenada localmente.</i>\n"
+                f"🕐 <i>Análisis a las {datetime.now().strftime('%H:%M:%S')}</i>"
+            )
+            
+            await status_msg.edit_text(caption, parse_mode="HTML")
+            
         except Exception as e:
-            await update.message.reply_text(f"❌ Error al capturar: {e}")
-
-    async def _recent_captures_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        if not self._security_check(update):
-            return
-        await update.message.reply_text("📂 Buscando últimas capturas...")
-        paths = get_recent_screenshots(limit=5)
-        if not paths:
-            await update.message.reply_text("No hay capturas recientes para hoy.")
-            return
-
-        for path in reversed(paths):
-            ts = datetime.fromtimestamp(
-                __import__("os").path.getctime(path)
-            ).strftime("%H:%M:%S")
-            with open(path, "rb") as photo:
-                await update.message.reply_photo(photo=photo, caption=f"🕐 {ts}")
+            logger.error(f"Error en comando de análisis rápido: {e}")
+            await status_msg.edit_text(f"❌ Error al procesar el análisis: {e}")
 
     async def _processes_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not self._security_check(update):
@@ -153,6 +183,105 @@ class TelegramBotManager:
         # Delete the "thinking" message and send the final report
         await thinking_msg.delete()
         await update.message.reply_text(msg, parse_mode="HTML")
+
+    async def _daily_summary_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+
+        thinking_msg = await update.message.reply_text("📊 Recopilando datos de hoy y generando el resumen...")
+
+        stats = get_today_stats()
+        stats_ai_text = format_stats_for_ai(stats)
+        
+        summarizer = get_ai_daily_summarizer()
+        narrative = await asyncio.to_thread(summarizer, stats_ai_text)
+        
+        telegram_stats = format_stats_for_telegram(stats)
+        
+        msg = (
+            f"📊 <b>Resumen de Actividad de Hoy</b>\n"
+            f"――――――――――――――――――――――――\n\n"
+            f"📝 <b>En pocas palabras:</b>\n<i>{narrative}</i>\n\n"
+            f"⏱️ <b>Tiempo por Categoría:</b>\n{telegram_stats}\n\n"
+            f"🔍 Muestras analizadas hoy: {stats['total_entries']} (intervalos de {stats['interval_minutes']}m)"
+        )
+        
+        await thinking_msg.delete()
+        await update.message.reply_text(msg, parse_mode="HTML")
+
+    async def _close_window_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+        
+        windows = get_visible_window_titles()
+        if not windows:
+            await update.message.reply_text("No hay ventanas visibles identificadas.")
+            return
+
+        # Use only top 15 windows
+        top_windows = windows[:15]
+
+        # Present the list if no arg was provided
+        if not context.args:
+            lines = ["🛑 <b>Selecciona una ventana para cerrar</b>\nEnvía `/cerrar_ventana [número]`:\n"]
+            for i, title in enumerate(top_windows, 1):
+                # Escape HTML simply just in case title holds < or >
+                safe_title = title.replace('<', '&lt;').replace('>', '&gt;')
+                lines.append(f"<b>{i}.</b> <code>{safe_title}</code>")
+                
+            msg = "\n".join(lines)
+            await update.message.reply_text(msg, parse_mode="HTML")
+            return
+            
+        # If an arg is provided, try to close by index
+        try:
+            index = int(context.args[0]) - 1
+            if index < 0 or index >= len(top_windows):
+                await update.message.reply_text("❌ Número inválido. Usa `/cerrar_ventana` para ver la lista.")
+                return
+                
+            target_title = top_windows[index]
+            success = close_window_by_title(target_title)
+            
+            if success:
+                await update.message.reply_text(
+                    f"✅ <b>Acción ejecutada:</b>\nSe ha forzado el cierre de la ventana:\n<code>{target_title}</code>", 
+                    parse_mode="HTML"
+                )
+            else:
+                await update.message.reply_text(f"❌ No se pudo cerrar: <code>{target_title}</code> (podría haberse cerrado sola o requiere permisos).", parse_mode="HTML")
+                
+        except ValueError:
+            await update.message.reply_text("❌ Por favor ingresa el número de la ventana que quieres cerrar.")
+
+    async def _notify_child_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+            
+        if not context.args:
+            await update.message.reply_text("⚠️ Debes incluir un mensaje. Ejemplo:\n/aviso_al_hijo Ya es hora de cenar")
+            return
+            
+        message = " ".join(context.args)
+        notify_child_custom(message)
+        await update.message.reply_text(f"✅ Mensaje enviado a la pantalla:\n<i>\"{message}\"</i>", parse_mode="HTML")
+
+    async def _config_interval_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+            
+        if not context.args:
+            await update.message.reply_text(f"⏳ El intervalo actual es de <b>{state.get('interval_minutes', 5)} minutos</b>.\nPara cambiarlo usa: /config_intervalo [minutos]", parse_mode="HTML")
+            return
+            
+        try:
+            new_val = int(context.args[0])
+            if new_val < 1:
+                raise ValueError()
+            state["interval_minutes"] = new_val
+            await update.message.reply_text(f"✅ Intervalo de monitoreo actualizado a <b>{new_val} minutos</b>.\nAplicará a partir del próximo ciclo.", parse_mode="HTML")
+        except ValueError:
+            await update.message.reply_text("❌ Por favor ingresa un número entero positivo mayor a 0.")
 
     async def send_notification(self, message: str, is_html: bool = True):
         """Sends a proactive text notification to the configured Chat ID."""
@@ -210,10 +339,8 @@ async def send_alert_to_telegram(analysis_result: dict, image_path: str | None =
         f"{emoji} <b>Nivel de Riesgo: {riesgo.upper()}</b>\n\n"
         f"📋 <b>Actividad detectada:</b>\n{actividad}\n\n"
         f"🔍 <b>Motivo:</b>\n{motivo}\n\n"
+        f"🔒 <i>Imagen almacenada localmente de forma segura.</i>\n"
         f"🕐 <i>Detectado a las {timestamp}</i>"
     )
 
-    if image_path:
-        await bot.send_photo_notification(photo_path=image_path, caption=caption)
-    else:
-        await bot.send_notification(caption)
+    await bot.send_notification(caption)
