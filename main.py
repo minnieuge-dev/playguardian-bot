@@ -4,8 +4,10 @@ import sys
 import os
 from config import INTERVAL_MINUTES, USER_PROMPT, LOG_DIR
 from screenshot_service import capture_screen, cleanup_old_screenshots
-from gemini_client import analyze_screenshot
+from ai_client_factory import get_ai_client_analyzer
 from telegram_service import send_telegram_alert, send_json_to_telegram
+from process_service import get_audit_context
+from memory_service import save_to_history, get_formatted_history
 
 # Configure logging
 if not os.path.exists(LOG_DIR):
@@ -30,8 +32,23 @@ def run_agent():
             logger.info("Taking screenshot...")
             image_path = capture_screen()
             
-            logger.info("Analyzing with Gemini...")
-            result = analyze_screenshot(image_path, USER_PROMPT)
+            # Get the appropriate analyzer (Local or Cloud)
+            analyze_screenshot = get_ai_client_analyzer()
+            
+            # Get Contexts (Audit and History)
+            audit_context = get_audit_context()
+            history_context = get_formatted_history()
+            
+            formatted_prompt = USER_PROMPT.format(
+                audit_context=audit_context,
+                history_context=history_context
+            )
+            
+            logger.info("Analyzing with IA...")
+            result = analyze_screenshot(image_path, formatted_prompt)
+            
+            # Save to memory
+            save_to_history(result)
             
             logger.info(f"Analysis complete: {result.get('riesgo')}")
             

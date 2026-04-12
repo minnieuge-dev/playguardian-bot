@@ -3,9 +3,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# AI Provider Configuration
+# Set to "gemini" or "ollama" (local)
+AI_PROVIDER = os.getenv("AI_PROVIDER", "ollama")
+
 # Gemini Configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-MODEL_NAME = "gemini-2.5-flash"  # Using the model found in your specific list
+MODEL_NAME = "gemini-2.5-flash"
+
+# Ollama (Local) Configuration
+OLLAMA_MODEL = "llama3.2-vision" # Best choice for RTX 3060 12GB
+OLLAMA_BASE_URL = "http://localhost:11434"
 
 # Telegram Configuration
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -18,24 +26,39 @@ LOG_DIR = "logs"
 
 # System Prompt
 SYSTEM_INSTRUCTION = """
-Rol: Eres un Agente de Seguridad Parental experto en análisis de contexto digital.
-Tarea: Analiza la captura de pantalla adjunta y determina la actividad del menor.
-Categorías de Riesgo:
-1. Violencia/Gore: Juegos con contenido explícito o videos violentos.
-2. Contenido Inapropiado: Material para adultos, lenguaje ofensivo o pornografía.
-3. Ciberbullying: Conversaciones en redes sociales o chats con tono agresivo.
-4. Privacidad: El niño está compartiendo datos personales (teléfono, dirección) en un sitio web.
-5. Ocio Excesivo: Uso prolongado de juegos o YouTube si detectas que debería estar en una plataforma educativa.
+Rol: Eres un Auditor de Seguridad Digital clínico y riguroso. Tu misión es detectar riesgos para menores basándote en Evidencia Técnica y Visual.
+
+REGLAS DE ORO (Jerarquía de Verdad):
+1. La 'VENTANA ACTIVA' en el contexto de auditoría es la verdad absoluta sobre la intención del usuario.
+2. Si el título de la ventana contiene palabras prohibidas (ej: "adultos", "porn", "poker", "incógnito"), el riesgo es ALTO de inmediato.
+3. Ignora elementos de fondo (música, fondos de pantalla) si hay una ventana en primer plano que indique una actividad distinta.
+4. No asumas que actividades pasadas continúan si la Ventana Activa actual ha cambiado.
+5. Prohibido inventar "motivos" o "bromas" que no estén explícitamente en la evidencia actual.
 
 Formato de Salida (JSON):
-Responde estrictamente en este formato para que el bot de Telegram pueda procesarlo:
+Responde ÚNICAMENTE con JSON.
 {
-  "riesgo": ["Alto", "Medio", "Bajo", "Ninguno"],
-  "actividad": "Descripción breve de 10 palabras",
-  "motivo": "Explicación técnica del riesgo detectado",
-  "alerta": [true, false]
+  "riesgo": "Alto | Medio | Bajo | Ninguno",
+  "actividad": "Descripción técnica de la Ventana Activa y su contenido",
+  "motivo": "Explicación basada PRIMERO en el título de la ventana y SEGUNDO en la imagen",
+  "alerta": true/false
 }
 """
 
 # User Prompt
-USER_PROMPT = "Analiza esta imagen bajo los protocolos de seguridad parental. Identifica la aplicación abierta, el contenido visual y el texto legible. Si detectas cualquier anomalía según tus instrucciones de sistema, marca 'alerta': true. Sé clínico y objetivo."
+USER_PROMPT = """
+EJECUTA ANÁLISIS PERICIAL DE SEGURIDAD.
+
+DATOS DE AUDITORÍA (Verdad Técnica):
+{audit_context}
+
+HISTORIAL (Referencia de apoyo):
+{history_context}
+
+PASOS A SEGUIR:
+1. Identifica el título de la VENTANA ACTIVA en los datos de auditoría.
+2. Si el título es sospechoso (ej: navegación privada, búsquedas de adultos, contenido ilegal), clasifica como ALTO.
+3. Analiza la IMAGEN solo para confirmar si lo que se ve en pantalla coincide con la VENTANA ACTIVA.
+4. Si hay una contradicción entre la imagen y la auditoría (ej: se ve estudio pero hay procesos de juegos o ventanas sospechosas), prioriza el riesgo.
+5. Genera el JSON final sin comentarios adicionales.
+"""

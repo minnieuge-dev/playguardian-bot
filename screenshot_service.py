@@ -1,35 +1,63 @@
 import os
 import pyautogui
-from datetime import datetime
+from datetime import datetime, timedelta
+import logging
 from config import SCREENSHOT_DIR
+
+logger = logging.getLogger(__name__)
+
+def get_today_dir():
+    """
+    Returns the path for today's screenshot directory.
+    """
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    path = os.path.join(SCREENSHOT_DIR, today_str)
+    if not os.path.exists(path):
+        os.makedirs(path)
+    return path
 
 def capture_screen():
     """
-    Captures the current screen and saves it to the screenshots directory.
+    Captures the current screen and saves it to a dated directory.
     Returns the path to the saved image.
     """
-    if not os.path.exists(SCREENSHOT_DIR):
-        os.makedirs(SCREENSHOT_DIR)
-        
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    today_dir = get_today_dir()
+    timestamp = datetime.now().strftime("%H%M%S")
     filename = f"capture_{timestamp}.png"
-    filepath = os.path.join(SCREENSHOT_DIR, filename)
+    filepath = os.path.join(today_dir, filename)
     
-    # Take screenshot
-    screenshot = pyautogui.screenshot()
-    screenshot.save(filepath)
-    
-    return filepath
+    try:
+        # Take screenshot
+        screenshot = pyautogui.screenshot()
+        screenshot.save(filepath)
+        return filepath
+    except Exception as e:
+        logger.error(f"Error capturing screenshot: {e}")
+        raise
 
-def cleanup_old_screenshots(keep_last=10):
+def cleanup_old_screenshots(days_to_keep=7):
     """
-    Deletes old screenshots, keeping only the most recent 'keep_last' images.
+    Deletes subdirectories and files older than 'days_to_keep' days.
     """
-    files = [os.path.join(SCREENSHOT_DIR, f) for f in os.listdir(SCREENSHOT_DIR) if f.endswith(".png")]
-    files.sort(key=os.path.getmtime, reverse=True)
+    if not os.path.exists(SCREENSHOT_DIR):
+        return
+
+    cutoff_date = datetime.now() - timedelta(days=days_to_keep)
     
-    for file in files[keep_last:]:
-        try:
-            os.remove(file)
-        except OSError:
-            pass
+    try:
+        for entry in os.listdir(SCREENSHOT_DIR):
+            entry_path = os.path.join(SCREENSHOT_DIR, entry)
+            
+            if os.path.isdir(entry_path):
+                # Try to parse directory name as date (YYYY-MM-DD)
+                try:
+                    dir_date = datetime.strptime(entry, "%Y-%m-%d")
+                    if dir_date < cutoff_date:
+                        logger.info(f"Cleaning up old directory: {entry_path}")
+                        import shutil
+                        shutil.rmtree(entry_path)
+                except ValueError:
+                    # Not a dated folder, ignore or handle differently
+                    pass
+    except Exception as e:
+        logger.error(f"Error during screenshot cleanup: {e}")

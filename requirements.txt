@@ -1,7 +1,10 @@
-google-generativeai
+google-genai
 Pillow
 pyautogui
 python-dotenv
 requests
 python-xlib
 pytesseract
+ollama
+psutil
+pywin32
