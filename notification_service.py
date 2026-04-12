@@ -5,7 +5,7 @@ import os
 logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AVATAR_PATH = os.path.join(BASE_DIR, "avatar.jpg")
+AVATAR_PATH = os.path.join(BASE_DIR, "avatar.png")
 
 
 def _show_toast(title: str, message: str, duration: int = 6):
