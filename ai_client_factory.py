@@ -38,3 +38,14 @@ def get_ai_daily_summarizer():
     else:
         return gemini_client.generate_daily_summary
 
+
+def get_ai_chat_responder():
+    """
+    Returns the appropriate free-text chat handler for the parent
+    based on the AI_PROVIDER setting.
+    """
+    if AI_PROVIDER.lower() == "ollama":
+        return ollama_client.chat_with_parent
+    else:
+        return gemini_client.chat_with_parent
+

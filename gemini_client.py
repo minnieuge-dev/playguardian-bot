@@ -3,7 +3,7 @@ from google.genai import types
 import PIL.Image
 import json
 import logging
-from config import GEMINI_API_KEY, SYSTEM_INSTRUCTION, MODEL_NAME
+from config import GEMINI_API_KEY, SYSTEM_INSTRUCTION, MODEL_NAME, CHAT_SYSTEM_PROMPT
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -124,5 +124,38 @@ def generate_daily_summary(stats_text: str) -> str:
         )
         return response.text.strip()
     except Exception as e:
-        logger.error(f"Error generating daily summary with Gemini: {e}")
-        return "No se pudo generar el resumen narrativo en este momento debido a un error."
+        logger.error(f"Error in Gemini Daily Summarizer: {e}")
+        return "El sistema de IA no está disponible en este momento."
+
+def chat_with_parent(user_message: str, audit_context: str, history_context: str) -> str:
+    """
+    Answers a parent's free-text question using current context and history.
+    """
+    if not GEMINI_API_KEY:
+        logger.error("No Gemini API key configured for chat.")
+        return "Error: No API key configurada."
+        
+    try:
+        from google import genai
+        from google.genai import types
+        
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        
+        full_content = (
+            f"DATOS ACTUALES DEL EQUIPO:\n{audit_context}\n\n"
+            f"HISTORIAL RECIENTE:\n{history_context}\n\n"
+            f"PREGUNTA DEL PADRE/TUTOR:\n{user_message}"
+        )
+        
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=[full_content],
+            config=types.GenerateContentConfig(
+                system_instruction=CHAT_SYSTEM_PROMPT,
+                temperature=0.7,
+            ),
+        )
+        return response.text.strip()
+    except Exception as e:
+        logger.error(f"Error communicating with Gemini (Chat): {e}")
+        return f"Ocurrió un error al consultar a la IA: {e}"

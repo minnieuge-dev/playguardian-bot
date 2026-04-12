@@ -7,9 +7,9 @@ from app_state import state
 from screenshot_service import capture_screen, cleanup_old_screenshots
 from ai_client_factory import get_ai_client_analyzer
 from telegram_service import send_alert_to_telegram, TelegramBotManager
-from process_service import get_audit_context
+from process_service import get_audit_context, get_game_windows, close_window_by_title, kill_game_processes
 from memory_service import save_to_history, get_formatted_history
-from notification_service import notify_child_capture, notify_child_startup
+from notification_service import notify_child_capture, notify_child_startup, notify_child_game_blocked
 
 # Configure logging
 if not os.path.exists(LOG_DIR):
@@ -84,6 +84,34 @@ async def monitoring_loop():
         await asyncio.sleep(current_interval * 60)
 
 
+async def game_blocker_loop():
+    """
+    Background loop that continuously checks if 'block_games' study mode is active.
+    If active, it kills any game windows it finds.
+    """
+    logger.info("Game blocker loop initialized (Study Mode ready).")
+    while True:
+        try:
+            if state.get("block_games"):
+                # 1. Kill visible game windows
+                game_titles = get_game_windows()
+                for title in game_titles:
+                    logger.info(f"Study Mode Active 📚 — Forcing game strictly closed: {title}")
+                    close_window_by_title(title)
+                    notify_child_game_blocked(title)
+                
+                # 2. Kill background gaming services/launchers
+                killed_procs = kill_game_processes()
+                for proc in killed_procs:
+                    logger.info(f"Study Mode Active 📚 — Terminated background service: {proc}")
+                    notify_child_game_blocked(proc)
+        except Exception as e:
+            logger.error(f"Error in game blocker loop: {e}")
+        
+        # Fast 10-second polling for game killer
+        await asyncio.sleep(10)
+
+
 async def main():
     logger.info("PlayGuardAI — Parental Security Agent starting...")
 
@@ -98,8 +126,11 @@ async def main():
     # Notify the child that monitoring has started
     notify_child_startup()
 
-    # Start monitoring loop
-    await monitoring_loop()
+    # Start monitoring and blocking loops concurrently
+    await asyncio.gather(
+        monitoring_loop(),
+        game_blocker_loop()
+    )
 
 
 if __name__ == "__main__":

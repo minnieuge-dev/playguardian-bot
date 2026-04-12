@@ -4,4 +4,5 @@
 
 state = {
     "interval_minutes": 5,   # Monitoring interval in minutes (default)
+    "block_games": False,    # Study mode: whether to continuously kill game processes
 }

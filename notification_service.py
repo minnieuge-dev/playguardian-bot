@@ -1,7 +1,11 @@
 import logging
 import threading
+import os
 
 logger = logging.getLogger(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+AVATAR_PATH = os.path.join(BASE_DIR, "avatar.jpg")
 
 
 def _show_toast(title: str, message: str, duration: int = 6):
@@ -13,11 +17,14 @@ def _show_toast(title: str, message: str, duration: int = 6):
     try:
         from winotify import Notification, audio
 
+        icon_abs = AVATAR_PATH if os.path.exists(AVATAR_PATH) else None
+
         toast = Notification(
             app_id="PlayGuardAI",
             title=title,
             msg=message,
             duration="short",  # "short" (~5s) or "long" (~25s)
+            icon=icon_abs
         )
         toast.set_audio(audio.Default, loop=False)
         toast.show()
@@ -73,6 +80,22 @@ def notify_child_custom(message: str):
         args=(
             "✉️ Mensaje de tus padres",
             message,
+        ),
+        daemon=True,
+    )
+    thread.start()
+
+
+def notify_child_game_blocked(app_name: str):
+    """
+    Notifies the child that a game/app was blocked by Study Mode.
+    """
+    friendly_name = app_name.replace(".exe", "").capitalize()
+    thread = threading.Thread(
+        target=_show_toast,
+        args=(
+            "📚 Modo Estudio",
+            f"Se ha cerrado {friendly_name} para ayudarte a concentrarte.",
         ),
         daemon=True,
     )

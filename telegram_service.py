@@ -3,7 +3,7 @@ import json
 import asyncio
 from datetime import datetime
 from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, filters
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ALERT_RISK_LEVELS, USER_PROMPT
 from screenshot_service import capture_screen, get_recent_screenshots
 from process_service import (
@@ -13,8 +13,9 @@ from process_service import (
     get_audit_context,
     close_active_window,
     close_window_by_title,
+    lock_workstation,
 )
-from ai_client_factory import get_ai_activity_interpreter, get_ai_client_analyzer, get_ai_daily_summarizer
+from ai_client_factory import get_ai_activity_interpreter, get_ai_client_analyzer, get_ai_daily_summarizer, get_ai_chat_responder
 from memory_service import get_formatted_history
 from analytics_service import get_today_stats, format_stats_for_ai, format_stats_for_telegram
 from notification_service import notify_child_custom
@@ -50,12 +51,20 @@ class TelegramBotManager:
 
         # Add Handlers
         self.app.add_handler(CommandHandler("start", self._start_command))
+        self.app.add_handler(CommandHandler("ayuda", self._ayuda_command))
         self.app.add_handler(CommandHandler("analisis_rapido", self._quick_analysis_command))
+        self.app.add_handler(CommandHandler("obtener_captura", self._quick_analysis_command)) # Alias histórico
         self.app.add_handler(CommandHandler("programas_abiertos", self._processes_command))
         self.app.add_handler(CommandHandler("resumen", self._daily_summary_command))
         self.app.add_handler(CommandHandler("cerrar_ventana", self._close_window_command))
         self.app.add_handler(CommandHandler("aviso_al_hijo", self._notify_child_command))
         self.app.add_handler(CommandHandler("config_intervalo", self._config_interval_command))
+        self.app.add_handler(CommandHandler("shutdown", self._shutdown_command))
+        self.app.add_handler(CommandHandler("permitir_juegos", self._permitir_juegos_command))
+        self.app.add_handler(CommandHandler("bloquear_juegos", self._bloquear_juegos_command))
+        
+        # Add free-text handler for chat
+        self.app.add_handler(MessageHandler(filters.TEXT & (~filters.COMMAND), self._handle_chat))
 
         return True
 
@@ -69,16 +78,28 @@ class TelegramBotManager:
     async def _start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not self._security_check(update):
             return
+        await self._send_help_menu(update)
+
+    async def _ayuda_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+        await self._send_help_menu(update)
+
+    async def _send_help_menu(self, update: Update):
         await update.message.reply_text(
             "🛡️ <b>PlayGuardAI — Control Parental Inteligente</b>\n"
             "―――――――――――――――――――――――――\n"
             "Hola! El agente está activo y monitoreando el equipo.\n"
             "Solo recibirás una alerta cuando se detecte algo que requiera tu atención.\n\n"
             "📌 <b>Monitoreo y Reportes:</b>\n"
+            "/ayuda — Muestra esta lista de comandos\n"
             "/programas_abiertos — Ver qué está haciendo en vivo (con IA)\n"
-            "/analisis_rapido — Analizar pantalla actual sin enviar imagen\n"
+            "/analisis_rapido — (o /obtener_captura) Analizar pantalla actual sin enviar imagen\n"
             "/resumen — Resumen estadístico y diagnóstico del día\n\n"
             "🎮 <b>Control Remoto:</b>\n"
+            "/shutdown — Bloquea el Windows (pide contraseña para volver)\n"
+            "/bloquear_juegos — Activa el Modo Estudio (cierra juegos automáticamente)\n"
+            "/permitir_juegos — Desactiva el Modo Estudio\n"
             "/aviso_al_hijo [mensaje] — Enviar cartel a la pantalla\n"
             "/cerrar_ventana — Cierra la app que está usando ahora\n"
             "/config_intervalo [min] — Cambiar frecuencia de monitoreo\n\n"
@@ -115,6 +136,7 @@ class TelegramBotManager:
             riesgo = result.get("riesgo", "Desconocido")
             actividad = result.get("actividad", "N/A")
             motivo = result.get("motivo", "N/A")
+            recomendacion = result.get("recomendacion", "").strip()
             emoji = RISK_EMOJI.get(riesgo, "⚪")
             
             caption = (
@@ -123,6 +145,12 @@ class TelegramBotManager:
                 f"{emoji} <b>Nivel de Riesgo: {riesgo.upper()}</b>\n\n"
                 f"📋 <b>Actividad Reconocida:</b>\n{actividad}\n\n"
                 f"🔍 <b>Análisis pericial:</b>\n<i>{motivo}</i>\n\n"
+            )
+            
+            if recomendacion:
+                caption += f"💡 <b>Sugerencia Pedagógica:</b>\n<i>{recomendacion}</i>\n\n"
+                
+            caption += (
                 f"🔒 <i>Privacidad: La imagen fue analizada y almacenada localmente.</i>\n"
                 f"🕐 <i>Análisis a las {datetime.now().strftime('%H:%M:%S')}</i>"
             )
@@ -283,6 +311,47 @@ class TelegramBotManager:
         except ValueError:
             await update.message.reply_text("❌ Por favor ingresa un número entero positivo mayor a 0.")
 
+    async def _shutdown_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+        lock_workstation()
+        await update.message.reply_text("🔒 <b>Sesión Bloqueada</b>\nSe ha forzado el bloqueo del equipo (requiere contraseña).", parse_mode="HTML")
+
+    async def _permitir_juegos_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+        state["block_games"] = False
+        await update.message.reply_text("🎮 <b>Modo Estudio Desactivado</b>\nLos juegos ya no se cerrarán automáticamente.", parse_mode="HTML")
+
+    async def _bloquear_juegos_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+        state["block_games"] = True
+        await update.message.reply_text("📚 <b>Modo Estudio Activado</b>\nCualquier juego que se abra (o esté abierto) se cerrará rápido.", parse_mode="HTML")
+
+    async def _handle_chat(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if not self._security_check(update):
+            return
+            
+        user_text = update.message.text
+        
+        # Send thinking feedback
+        thinking_msg = await update.message.reply_text("💬 <i>Escribiendo...</i>", parse_mode="HTML")
+        
+        try:
+            # Prepare context
+            audit_context = get_audit_context()
+            history_context = get_formatted_history()
+            
+            responder = get_ai_chat_responder()
+            ai_response = await asyncio.to_thread(responder, user_text, audit_context, history_context)
+            
+            await thinking_msg.delete()
+            await update.message.reply_text(ai_response, parse_mode="HTML")
+        except Exception as e:
+            logger.error(f"Error handling chat message: {e}")
+            await thinking_msg.edit_text("❌ Ocurrió un error al procesar tu consulta.")
+
     async def send_notification(self, message: str, is_html: bool = True):
         """Sends a proactive text notification to the configured Chat ID."""
         if not self.app or not TELEGRAM_CHAT_ID:
@@ -331,6 +400,7 @@ async def send_alert_to_telegram(analysis_result: dict, image_path: str | None =
     riesgo = analysis_result.get("riesgo", "Desconocido")
     actividad = analysis_result.get("actividad", "No determinada")
     motivo = analysis_result.get("motivo", "Sin información adicional")
+    recomendacion = analysis_result.get("recomendacion", "").strip()
     emoji = RISK_EMOJI.get(riesgo, "⚪")
     timestamp = datetime.now().strftime("%H:%M:%S")
 
@@ -339,6 +409,12 @@ async def send_alert_to_telegram(analysis_result: dict, image_path: str | None =
         f"{emoji} <b>Nivel de Riesgo: {riesgo.upper()}</b>\n\n"
         f"📋 <b>Actividad detectada:</b>\n{actividad}\n\n"
         f"🔍 <b>Motivo:</b>\n{motivo}\n\n"
+    )
+    
+    if recomendacion:
+        caption += f"💡 <b>Sugerencia:</b>\n<i>{recomendacion}</i>\n\n"
+        
+    caption += (
         f"🔒 <i>Imagen almacenada localmente de forma segura.</i>\n"
         f"🕐 <i>Detectado a las {timestamp}</i>"
     )

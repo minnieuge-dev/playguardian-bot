@@ -1,7 +1,8 @@
 import ollama
 import json
 import logging
-from config import OLLAMA_MODEL, SYSTEM_INSTRUCTION
+import requests
+from config import OLLAMA_BASE_URL, OLLAMA_MODEL, SYSTEM_INSTRUCTION, CHAT_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -109,3 +110,37 @@ def generate_daily_summary(stats_text: str) -> str:
     except Exception as e:
         logger.error(f"Error generating daily summary with Ollama: {e}")
         return "No se pudo generar el resumen narrativo en este momento debido a un error."
+
+def chat_with_parent(user_message: str, audit_context: str, history_context: str) -> str:
+    """
+    Answers a parent's free-text question using current context and history via local Ollama.
+    """
+    try:
+        full_content = (
+            f"DATOS ACTUALES DEL EQUIPO:\n{audit_context}\n\n"
+            f"HISTORIAL RECIENTE:\n{history_context}\n\n"
+            f"PREGUNTA DEL PADRE/TUTOR:\n{user_message}"
+        )
+        
+        payload = {
+            "model": OLLAMA_MODEL,
+            "messages": [
+                {"role": "system", "content": CHAT_SYSTEM_PROMPT},
+                {"role": "user", "content": full_content}
+            ],
+            "stream": False,
+            "options": {
+                "temperature": 0.7
+            }
+        }
+        
+        url = f"{OLLAMA_BASE_URL}/api/chat"
+        response = requests.post(url, json=payload, timeout=60)
+        response.raise_for_status()
+        
+        data = response.json()
+        return data["message"]["content"].strip()
+        
+    except Exception as e:
+        logger.error(f"Error communicating with Ollama (Chat): {e}")
+        return f"Ocurrió un error al consultar a la IA local: {e}"

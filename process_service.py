@@ -3,6 +3,7 @@ import win32gui
 import win32process
 import win32api
 import win32con
+import ctypes
 import logging
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,31 @@ ACTIVITY_HINTS = {
     "poker":     ("suspicious", "🔴 Sitio de apuestas detectado"),
 }
 
+# Mapping of known game/launcher process names
+GAME_PROCESS_NAMES = {
+    "steam.exe",
+    "steamwebhelper.exe",
+    "epicgameslauncher.exe",
+    "riotclientux.exe",
+    "riotclientui.exe",
+    "riotvanguard.exe",
+    "vgc.exe",
+    "vgtray.exe",
+    "origin.exe",
+    "eadesktop.exe",
+    "eabackgroundservice.exe",
+    "minecraft.exe",
+    "robloxplayerbeta.exe",
+    "fortniteclient-win64-shipping.exe",
+    "leagueclient.exe",
+    "valorant-win64-shipping.exe",
+    "gta5.exe",
+    "csgo.exe",
+    "cs2.exe",
+    "overwatch.exe",
+    "battlenet.exe"
+}
+
 # Windows that are system noise and should not be shown to parents
 SYSTEM_NOISE_WORDS = {
     "program manager",
@@ -153,6 +179,22 @@ def get_running_processes():
             pass
     return sorted(list(processes))
 
+def kill_game_processes() -> list[str]:
+    """
+    Forcefully terminates known background gaming services and launchers.
+    Returns a list of terminated process names.
+    """
+    killed = []
+    for proc in psutil.process_iter(['name']):
+        try:
+            name = proc.info.get('name')
+            if name and name.lower() in GAME_PROCESS_NAMES:
+                proc.kill()
+                killed.append(name)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            pass
+    return killed
+
 def classify_windows(window_titles: list[str]) -> list[tuple[str, str]]:
     """
     Tries to match each window title against known activity keywords.
@@ -166,6 +208,21 @@ def classify_windows(window_titles: list[str]) -> list[tuple[str, str]]:
             if keyword in lower and category not in seen_categories:
                 matches.append((title, label))
                 seen_categories.add(category)
+                break
+    return matches
+
+
+def get_game_windows() -> list[str]:
+    """
+    Returns a list of titles for visible windows that are classified as 'gaming'.
+    """
+    visible_titles = get_visible_window_titles()
+    matches = []
+    for title in visible_titles:
+        lower = title.lower()
+        for keyword, (category, _) in ACTIVITY_HINTS.items():
+            if keyword in lower and category == "gaming":
+                matches.append(title)
                 break
     return matches
 
@@ -233,3 +290,9 @@ def close_window_by_title(target_title: str) -> bool:
         win32api.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
         return True
     return False
+
+def lock_workstation():
+    """
+    Locks the Windows workstation (equivalent to Win+L).
+    """
+    ctypes.windll.user32.LockWorkStation()
