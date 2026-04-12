@@ -45,8 +45,9 @@ ACTIVITY_HINTS = {
     "wikipedia": ("education", "📚 Consultando Wikipedia"),
     # Coding / Productivity
     "visual studio code": ("coding", "💻 Programando en VS Code"),
-    "antigravity":        ("coding", "💻 Programando en Antigravity (IDE)"),
+    "antigravity":        ("coding", "🛠️ Usando Herramientas AI (Antigravity)"),
     "cursor":             ("coding", "💻 Programando en Cursor (IDE)"),
+    "playguardai":        ("coding", "🛡️ Desarrollando el proyecto PlayGuardIAn"),
     "github desktop": ("coding", "💻 Usando GitHub Desktop (gestión de código)"),
     "github":    ("coding", "💻 Usando GitHub"),
     "android studio": ("coding", "💻 Desarrollando en Android Studio"),

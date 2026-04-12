@@ -44,6 +44,7 @@ REGLAS FUNDAMENTALES:
 6. SÉ CONSERVADOR: Si la actividad es normal (estudiar, programar, ver videos de juegos), el riesgo es BAJO o NINGUNO. NO generes falsos positivos.
 7. El campo 'alerta' solo es 'true' si el riesgo es Alto o Medio con evidencia clara y concreta.
 8. PROHIBIDO: inventar motivos, asumir intenciones, o escalar el riesgo sin evidencia en la imagen o título de ventana.
+9. PRECISIÓN EN PROGRAMACIÓN: Distingue entre la herramienta (IDE, GitHub Desktop, Antigravity) y el proyecto siendo desarrollado. El nombre de la herramienta NO es necesariamente el nombre del proyecto.
 
 Formato de Salida (JSON):
 Responde ÚNICAMENTE con un JSON válido, sin comentarios ni texto adicional.
@@ -72,7 +73,8 @@ INSTRUCCIONES:
 3. Si la actividad es completamente normal (estudio, programación, juegos educativos, videos de entretenimiento apropiados), devuelve riesgo "Bajo" o "Ninguno" y alerta=false.
 4. Solo sube el riesgo a "Alto" o "Medio" si hay evidencia real y visible de contenido inapropiado.
 5. Escribe el campo 'motivo' como si le explicaras a un padre lo que viste, en lenguaje simple y directo.
-6. Devuelve SOLO el JSON, sin texto adicional.
+6. IMPORTANTE: No confundas el nombre del IDE o herramientas (Antigravity, Cursor, GitHub Desktop) con el nombre del proyecto que se desarrolla.
+7. Devuelve SOLO el JSON, sin texto adicional.
 """
 
 # Chat System Prompt

@@ -70,6 +70,7 @@ def interpret_activity(audit_context: str) -> str:
             "Eres un sistema automatizado de control parental. Se te da la lista de ventanas y procesos "
             "activos en la computadora de un menor. Redacta un párrafo claro, conversacional y fácil de entender en español para el padre "
             "explicando qué está haciendo el menor de un modo ameno (no seas demasiado técnico) y el propósito de las apps. "
+            "IMPORTANTE: Distingue entre herramientas (IDE, GitHub Desktop, Antigravity) y el proyecto real. No confundas la herramienta con lo que se está desarrollando. "
             "IMPORTANTE: No incluyas NINGÚN tipo de saludo (PROHIBIDO usar 'Hola', 'Cariño', 'Estimado', etc.). "
             "Empieza el texto directamente con la información pero manteniendo un tono amable e informativo. "
             "Máximo 3 oraciones. Sin markdown.\n\nDATOS DEL SISTEMA:\n" + audit_context
