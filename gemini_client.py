@@ -10,7 +10,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Initialize Client
-client = genai.Client(api_key=GEMINI_API_KEY)
+# Sin GEMINI_API_KEY no se crea el cliente, así el bot puede arrancar con Ollama o Claude
+# sin tener una clave de Gemini. Las funciones de este módulo fallan con un error claro.
+client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 ACTIVITY_INTERPRETER_PROMPT = """
 Eres un asistente de control parental. Se te proporciona la lista de ventanas y procesos activos en la computadora de un menor de edad.
@@ -48,18 +50,20 @@ IMPORTANTE:
 - No uses markdown ni emojis, solo texto plano.
 """
 
-def analyze_screenshot(image_path, user_prompt):
+def analyze_screenshot(image_path, user_prompt, model=None):
     """
     Sends the screenshot to Gemini for analysis using the new SDK.
+    `model` permite probar otro modelo sin cambiar config (lo usa benchmark_modelos.py).
     """
+    model = model or MODEL_NAME
     try:
-        logger.info(f"Using model: {MODEL_NAME} (New SDK)")
+        logger.info(f"Using model: {model} (New SDK)")
         
         with open(image_path, "rb") as f:
             image_bytes = f.read()
 
         response = client.models.generate_content(
-            model=MODEL_NAME,
+            model=model,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION,
                 response_mime_type="application/json"

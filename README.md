@@ -36,7 +36,7 @@ Para recibir las alertas y controlar el bot remotamente:
 ### 4. Configurar Variables de Entorno
 Crea un archivo `.env` en la raíz del proyecto:
 ```env
-# Proveedor de IA: "gemini" o "ollama"
+# Proveedor de IA: "gemini", "ollama" o "claude"
 AI_PROVIDER=gemini
 
 # Credenciales de IA
@@ -47,10 +47,29 @@ GEMINI_API_KEY=tu_clave_aqui
 # OLLAMA_MODEL=llama3.2-vision
 # OLLAMA_BASE_URL=http://localhost:11434
 
+# Claude (solo con AI_PROVIDER=claude)
+# ANTHROPIC_API_KEY=tu_clave_aqui
+# CLAUDE_MODEL=claude-opus-5-5
+# CLAUDE_EFFORT=medium
+
 # Configuración de Telegram
 TELEGRAM_BOT_TOKEN=tu_token_aqui
 TELEGRAM_CHAT_ID=tu_id_aqui
 ```
+
+---
+
+## 🧪 Comparar modelos de IA
+
+`benchmark_modelos.py` analiza un conjunto de capturas etiquetadas con varios modelos y muestra aciertos, falsos positivos y falsos negativos.
+
+1. Creá la carpeta `benchmark/` con tus capturas (PNG) y un `etiquetas.csv` (ver `benchmark/etiquetas.ejemplo.csv`).
+2. Configurá en el `.env` las claves de los proveedores que quieras probar.
+3. Corré:
+```bash
+python benchmark_modelos.py --modelos claude:claude-opus-5-5,claude:claude-fable-5,gemini:gemini-2.5-flash
+```
+Las capturas y los resultados quedan fuera de git (son privados).
 
 ---
 

@@ -1,4 +1,5 @@
 google-genai
+anthropic
 Pillow
 pyautogui
 python-dotenv

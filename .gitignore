@@ -24,3 +24,8 @@ raw_debug.txt
 raw_output.txt
 raw_*.txt
 *.log
+
+# Benchmark: las capturas y resultados son privados, solo se versiona el ejemplo
+benchmark/*
+!benchmark/etiquetas.ejemplo.csv
+benchmark_resultados_*.csv

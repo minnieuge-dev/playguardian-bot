@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # AI Provider Configuration
-# Set to "gemini" or "ollama" (local)
+# Set to "gemini", "ollama" (local) or "claude"
 AI_PROVIDER = os.getenv("AI_PROVIDER", "ollama")
 
 # Gemini Configuration
@@ -16,6 +16,15 @@ MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 # Modelo local. Se puede cambiar con OLLAMA_MODEL / OLLAMA_BASE_URL en el .env
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2-vision")  # Best choice for RTX 3060 12GB
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
+# Claude (Anthropic) Configuration — solo se usa con AI_PROVIDER=claude
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
+# Esfuerzo de razonamiento: low | medium | high | xhigh | max (vacío = default del modelo)
+CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "medium")
+# Si el modelo rechaza una captura por políticas de seguridad, reintenta en otro modelo.
+# "default" = lo elige la API; "off" = desactivado.
+CLAUDE_FALLBACKS = os.getenv("CLAUDE_FALLBACKS", "default")
 
 # Telegram Configuration
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")

@@ -6,12 +6,14 @@ from config import OLLAMA_BASE_URL, OLLAMA_MODEL, SYSTEM_INSTRUCTION, CHAT_SYSTE
 
 logger = logging.getLogger(__name__)
 
-def analyze_screenshot(image_path, user_prompt):
+def analyze_screenshot(image_path, user_prompt, model=None):
     """
     Sends the screenshot to a local Ollama model for analysis.
+    `model` permite probar otro modelo sin cambiar config (lo usa benchmark_modelos.py).
     """
+    model = model or OLLAMA_MODEL
     try:
-        logger.info(f"Using local model: {OLLAMA_MODEL}")
+        logger.info(f"Using local model: {model}")
         
         # Read image
         with open(image_path, 'rb') as f:
@@ -22,7 +24,7 @@ def analyze_screenshot(image_path, user_prompt):
         
         # Call Ollama
         response = ollama.chat(
-            model=OLLAMA_MODEL,
+            model=model,
             format='json',
             messages=[
                 {
