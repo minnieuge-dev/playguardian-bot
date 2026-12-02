@@ -18,3 +18,9 @@ test.log
 # OS
 .DS_Store
 Thumbs.db
+
+# Salidas de depuración (pueden contener datos de pantalla o claves)
+raw_debug.txt
+raw_output.txt
+raw_*.txt
+*.log

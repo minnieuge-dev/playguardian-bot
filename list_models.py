@@ -12,7 +12,7 @@ def list_available_models():
         
     genai.configure(api_key=api_key)
     
-    print(f"🔍 Listando modelos disponibles para la clave: {api_key[:10]}...")
+    print("🔍 Listando modelos disponibles para la clave configurada en .env...")
     
     try:
         models = genai.list_models()

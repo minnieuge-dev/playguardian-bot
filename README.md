@@ -42,6 +42,11 @@ AI_PROVIDER=gemini
 # Credenciales de IA
 GEMINI_API_KEY=tu_clave_aqui
 
+# Modelos (opcional, estos son los valores por defecto)
+# GEMINI_MODEL=gemini-2.5-flash
+# OLLAMA_MODEL=llama3.2-vision
+# OLLAMA_BASE_URL=http://localhost:11434
+
 # Configuración de Telegram
 TELEGRAM_BOT_TOKEN=tu_token_aqui
 TELEGRAM_CHAT_ID=tu_id_aqui

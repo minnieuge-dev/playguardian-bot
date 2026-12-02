@@ -9,11 +9,13 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", "ollama")
 
 # Gemini Configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-MODEL_NAME = "gemini-2.5-flash"
+# Modelo de Gemini. Se puede cambiar sin tocar código con GEMINI_MODEL en el .env
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 # Ollama (Local) Configuration
-OLLAMA_MODEL = "llama3.2-vision" # Best choice for RTX 3060 12GB
-OLLAMA_BASE_URL = "http://localhost:11434"
+# Modelo local. Se puede cambiar con OLLAMA_MODEL / OLLAMA_BASE_URL en el .env
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2-vision")  # Best choice for RTX 3060 12GB
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 # Telegram Configuration
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
